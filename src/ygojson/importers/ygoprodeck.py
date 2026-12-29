@@ -168,7 +168,7 @@ def _write_card(in_json: typing.Dict[str, typing.Any], card: Card) -> Card:
     en_text.pendulum_effect = in_json.get("pend_desc") or en_text.pendulum_effect
 
     if card.card_type in {CardType.MONSTER, CardType.TOKEN}:
-        typeline = in_json["type"].split(" ")
+        typeline = in_json.get("type", "").split(" ")
 
         card.attribute = (
             Attribute(in_json["attribute"].lower())
@@ -179,7 +179,11 @@ def _write_card(in_json: typing.Dict[str, typing.Any], card: Card) -> Card:
         for i, v in MONSTER_CARD_TYPES.items():
             if i in typeline:
                 card.monster_card_types.append(v)
-        card.type = Race(in_json["race"].lower().replace("-", "").replace(" ", ""))
+        card.type = (
+            Race(in_json["race"].lower().replace("-", "").replace(" ", ""))
+            if in_json.get("race")
+            else None
+        )
         card.classifications = []
         for i, v in CLASSIFICATIONS.items():
             if i in typeline:
@@ -227,7 +231,7 @@ def _write_card(in_json: typing.Dict[str, typing.Any], card: Card) -> Card:
         logging.warn(f"Unknown card type for {en_text.name}: {card.card_type}")
 
     if (
-        in_json["id"] > 0 and in_json["id"] <= MAX_REAL_PASSWORD
+        in_json.get("id") and in_json["id"] > 0 and in_json["id"] <= MAX_REAL_PASSWORD
     ):  # exclude fake passwords
         password = "%08u" % (in_json["id"],)
         if password not in card.passwords:
@@ -252,17 +256,18 @@ def _write_card(in_json: typing.Dict[str, typing.Any], card: Card) -> Card:
             existing_image = CardImage(id=uuid.uuid4())
             card.images.append(existing_image)
 
-        if in_image["id"] in card.passwords or len(card.passwords) == 1:
+        if in_image.get("id") in card.passwords or len(card.passwords) == 1:
             # because of Dark Magician,
             # we can't associate alt arts w/o a unique password here with the primary password.
             existing_image.password = "%08u" % (in_image["id"],)
         existing_image.card_art = in_image["image_url"]
         existing_image.crop_art = in_image["image_url_cropped"]
 
-    card.ygoprodeck = ExternalIdPair(
-        in_json["ygoprodeck_url"].replace("https://ygoprodeck.com/card/", ""),
-        in_json["id"],
-    )
+    if in_json.get("ygoprodeck_url") and in_json.get("id"):
+        card.ygoprodeck = ExternalIdPair(
+            in_json["ygoprodeck_url"].replace("https://ygoprodeck.com/card/", ""),
+            in_json["id"],
+        )
     if "misc_info" in in_json and len(in_json["misc_info"]) > 0:
         if len(in_json["misc_info"]) == 1:
             card.db_id = in_json["misc_info"][0].get("konami_id", card.db_id)
