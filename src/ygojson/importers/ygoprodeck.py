@@ -171,7 +171,9 @@ def _write_card(in_json: typing.Dict[str, typing.Any], card: Card) -> Card:
         typeline = in_json["type"].split(" ")
 
         card.attribute = (
-            Attribute(in_json["attribute"].lower()) if "attribute" in in_json else None
+            Attribute(in_json["attribute"].lower())
+            if in_json.get("attribute")
+            else None
         )
         card.monster_card_types = []
         for i, v in MONSTER_CARD_TYPES.items():
